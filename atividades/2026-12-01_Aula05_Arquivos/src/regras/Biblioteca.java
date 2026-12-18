@@ -6,17 +6,11 @@ import modelo.Emprestimo;
 import modelo.ItemBiblioteca;
 import modelo.Leitor;
 
-/**
- * Prática de 01/12/2026.
- * Camada de REGRAS. Não lê teclado, não escreve na tela e não mexe em arquivo:
- * quem conversa com o usuário é a tela, e quem grava é a camada de dados.
- * Toda regra violada vira RegraException com uma mensagem clara.
- */
 public class Biblioteca {
     private String nome;
     private ArrayList<ItemBiblioteca> acervo;
     private ArrayList<Leitor> leitores;
-    private ArrayList<Emprestimo> emprestimos;   // composição: só a Biblioteca cria
+    private ArrayList<Emprestimo> emprestimos;
 
     public Biblioteca(String nome) {
         if (nome == null || nome.isBlank()) {
@@ -45,9 +39,10 @@ public class Biblioteca {
     }
 
     public void removerItem(ItemBiblioteca item) {
-        // TODO 1: se o item NÃO estiver disponível, lançar
-        //         RegraException("Não dá para remover um item emprestado").
-        // TODO 2: senão, remover o item do acervo.
+        if (!item.isDisponivel()) {
+            throw new RegraException("Não dá para remover um item emprestado");
+        }
+        acervo.remove(item);
     }
 
     public ItemBiblioteca buscarPorTitulo(String titulo) {
@@ -59,16 +54,17 @@ public class Biblioteca {
         return null;
     }
 
-    /** Itens cujo título contém o trecho, sem ligar para maiúsculas (para a busca da tela). */
     public ArrayList<ItemBiblioteca> buscarPorTrecho(String trecho) {
         ArrayList<ItemBiblioteca> achados = new ArrayList<>();
         String procurado = trecho.trim().toLowerCase();
-        // TODO 3: percorrer o acervo e guardar em "achados" os itens cujo título,
-        //         em minúsculas (toLowerCase), contém (contains) o procurado.
+        for (ItemBiblioteca item : acervo) {
+            if (item.getTitulo().toLowerCase().contains(procurado)) {
+                achados.add(item);
+            }
+        }
         return achados;
     }
 
-    /** Uma cópia da lista: quem está fora não consegue mexer na original. */
     public ArrayList<ItemBiblioteca> getAcervo() {
         return new ArrayList<>(acervo);
     }
@@ -91,9 +87,8 @@ public class Biblioteca {
         return novo;
     }
 
-    /** Usado ao carregar do arquivo, quando a matrícula já existe. */
     public void adicionarLeitor(Leitor leitor) {
-        if (leitores.contains(leitor)) {   // usa o equals (matrícula)
+        if (leitores.contains(leitor)) {
             throw new RegraException("Matrícula repetida: " + leitor.getMatricula());
         }
         leitores.add(leitor);
@@ -160,10 +155,8 @@ public class Biblioteca {
         return ativos;
     }
 
-    /** Todos os empréstimos, em aberto ou já devolvidos. */
     public ArrayList<Emprestimo> getHistorico() {
-        // TODO 4: devolver uma CÓPIA da lista "emprestimos" (do mesmo jeito que o getAcervo).
-        return new ArrayList<>();
+        return new ArrayList<>(emprestimos);
     }
 
     public String relatorio() {

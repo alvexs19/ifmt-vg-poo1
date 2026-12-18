@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import modelo.Dvd;
 import modelo.Emprestimo;
 import modelo.ItemBiblioteca;
 import modelo.Leitor;
@@ -39,6 +40,9 @@ public class ArquivoCsv {
             } else if (item instanceof Revista) {
                 Revista r = (Revista) item;
                 acervo.add("REVISTA;" + r.getTitulo() + ";" + r.getEdicao());
+            } else if (item instanceof Dvd) {
+                Dvd d = (Dvd) item;
+                acervo.add("DVD;" + d.getTitulo() + ";" + d.getDuracaoMinutos());
             }
         }
         Files.write(pasta.resolve("acervo.csv"), acervo);
@@ -68,6 +72,8 @@ public class ArquivoCsv {
                 b.adicionarItem(new Livro(p[1], p[2], Integer.parseInt(p[3])));
             } else if (p[0].equals("REVISTA")) {
                 b.adicionarItem(new Revista(p[1], Integer.parseInt(p[2])));
+            } else if (p[0].equals("DVD")) {
+                b.adicionarItem(new Dvd(p[1], Integer.parseInt(p[2])));
             }
         }
         for (String linha : ler("leitores.csv")) {

@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import modelo.Dvd;
 import modelo.ItemBiblioteca;
 import modelo.Leitor;
 import modelo.Livro;
@@ -31,6 +32,8 @@ public class TesteBiblioteca {
         testeRemoverDisponivel();
         testeRemoverEmprestado();
         testeHistorico();
+        testeDvdEmprestimo();
+        testeDvdDuracaoInvalida();
         // Arquivos (novos)
         testePrimeiraVezVazia();
         testeGravarELer();
@@ -140,6 +143,25 @@ public class TesteBiblioteca {
         Verificador.verificar(b.getHistorico().size() == 1, "o histórico guarda o empréstimo devolvido");
     }
 
+    private static void testeDvdEmprestimo() {
+        Biblioteca b = novaBiblioteca();
+        Dvd dvd = new Dvd("Interstellar", 169);
+        b.adicionarItem(dvd);
+        Leitor ana = b.cadastrarLeitor("Ana");
+        b.emprestar(ana, dvd, DIA);
+        Verificador.verificar(!dvd.isDisponivel(), "DVD válido pode ser emprestado");
+        Verificador.verificar(ana.estaCom(dvd), "o leitor recebe o DVD");
+    }
+
+    private static void testeDvdDuracaoInvalida() {
+        try {
+            new Dvd("DVD inválido", 0);
+            Verificador.verificar(false, "duração de DVD deve ser positiva");
+        } catch (IllegalArgumentException e) {
+            Verificador.verificar(true, "duração de DVD deve ser positiva");
+        }
+    }
+
     // ---------------- Arquivos ----------------
 
     private static void testePrimeiraVezVazia() throws IOException {
@@ -150,13 +172,21 @@ public class TesteBiblioteca {
 
     private static void testeGravarELer() throws IOException {
         Biblioteca b = novaBiblioteca();
+        Dvd dvd = new Dvd("Interstellar", 169);
+        b.adicionarItem(dvd);
         Leitor ana = b.cadastrarLeitor("Ana");
         b.emprestar(ana, b.buscarPorTitulo("Dom Casmurro"), DIA);
+        b.emprestar(ana, dvd, DIA);
         Path pasta = Files.createTempDirectory("biblioteca");
         ArquivoCsv arquivo = new ArquivoCsv(pasta);
         arquivo.salvar(b);
         Biblioteca lida = arquivo.carregar("Teste");
         Verificador.verificar(lida.relatorio().equals(b.relatorio()), "ler de volta mantém o relatório");
         Verificador.verificar(!lida.buscarPorTitulo("Dom Casmurro").isDisponivel(), "o item continua emprestado depois de ler");
+        ItemBiblioteca dvdLido = lida.buscarPorTitulo("Interstellar");
+        Verificador.verificar(dvdLido instanceof Dvd
+                && ((Dvd) dvdLido).getDuracaoMinutos() == 169, "DVD mantém a duração depois de ler");
+        Verificador.verificar(dvdLido != null && !dvdLido.isDisponivel(),
+                "empréstimo do DVD continua ativo depois de ler");
     }
 }

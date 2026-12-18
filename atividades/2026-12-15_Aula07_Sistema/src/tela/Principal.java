@@ -43,12 +43,23 @@ public class Principal {
         // TODO 5: num try, devolver arquivo.carregar("Biblioteca do Campus VG").
         //         No catch (Exception e), mostrar "Não consegui ler os dados: " + e.getMessage()
         //         e devolver uma Biblioteca nova, vazia, com o mesmo nome.
+        try {
+        return arquivo.carregar("Biblioteca do Campus VG");
+        } catch (Exception e) {
+        System.out.println("Não consegui ler os dados: "+ e.getMessage());
         return new Biblioteca("Biblioteca do Campus VG");
+        }
     }
 
     /** Grava os dados na pasta. Se não conseguir, avisa no Output. */
     public static void salvar(ArquivoCsv arquivo, Biblioteca biblioteca) {
         // TODO 6: num try, arquivo.salvar(biblioteca) e mostrar "Dados salvos.".
         //         No catch (IOException e), mostrar "Não consegui salvar: " + e.getMessage().
+       try {
+        arquivo.salvar(biblioteca);
+        System.out.println("Dados salvos.");
+    } catch (IOException e) {
+        System.out.println("Não consegui salvar: " + e.getMessage());
+    }
     }
 }

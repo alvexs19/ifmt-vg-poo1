@@ -42,9 +42,9 @@ public class ItemBiblioteca {
 
     @Override
     public String toString() {
-        // TODO 1: se disponível, retornar "[disponível] " + descricao();
-        //         senão, "[emprestado] " + descricao().
-        //         Rode ANTES de fazer: o que aparece no lugar? (algo como modelo.Livro@1b6d3586)
-        return super.toString();
+        if (disponivel) {
+            return "[disponivel] " + descricao();
+        }
+        return "[emprestado] " + descricao();
     }
 }

@@ -12,27 +12,19 @@ import modelo.Revista;
 import regras.Biblioteca;
 import regras.RegraException;
 
-/**
- * Prática de 01/12/2026.
- * Testa as REGRAS e os DADOS sem tela nenhuma (cap. 13). Rode com Run File (Shift+F6).
- * Cada teste começa com uma biblioteca nova: um teste não atrapalha o outro.
- */
 public class TesteBiblioteca {
     private static final LocalDate DIA = LocalDate.of(2026, 12, 1);
 
     public static void main(String[] args) throws IOException {
-        // Regras de empréstimo (de 17/11)
         testeEmprestimoMarcaItem();
         testeLimiteDoLeitor();
         testeItemJaEmprestado();
         testeDevolverQuemNaoEsta();
         testeDevolucaoLiberaItem();
-        // Acervo e histórico (novos)
         testeBuscaPorTrecho();
         testeRemoverDisponivel();
         testeRemoverEmprestado();
         testeHistorico();
-        // Arquivos (novos)
         testePrimeiraVezVazia();
         testeGravarELer();
         Verificador.resumo();
@@ -45,8 +37,6 @@ public class TesteBiblioteca {
         b.adicionarItem(new Revista("Revista do Campus", 1));
         return b;
     }
-
-    // ---------------- Empréstimos (de 17/11) ----------------
 
     private static void testeEmprestimoMarcaItem() {
         Biblioteca b = novaBiblioteca();
@@ -105,8 +95,6 @@ public class TesteBiblioteca {
         Verificador.verificar(b.emprestimosAtivos().isEmpty(), "devolver encerra o empréstimo");
     }
 
-    // ---------------- Acervo e histórico ----------------
-
     private static void testeBuscaPorTrecho() {
         Biblioteca b = novaBiblioteca();
         Verificador.verificar(b.buscarPorTrecho("SECAS").size() == 1, "busca por trecho ignora maiúsculas");
@@ -124,9 +112,13 @@ public class TesteBiblioteca {
         Leitor ana = b.cadastrarLeitor("Ana");
         ItemBiblioteca dom = b.buscarPorTitulo("Dom Casmurro");
         b.emprestar(ana, dom, DIA);
-        // TODO 11: tentar remover o dom dentro de um try. Se passar, verificar(false, ...);
-        //          no catch (RegraException e), verificar(true, ...). Use a descrição
-        //          "item emprestado não é removido". Depois, confira que ele continua no acervo.
+        try {
+            b.removerItem(dom);
+            Verificador.verificar(false, "item emprestado não é removido");
+        } catch (RegraException e) {
+            Verificador.verificar(true, "item emprestado não é removido");
+        }
+        Verificador.verificar(b.buscarPorTitulo("Dom Casmurro") != null, "item emprestado continua no acervo");
     }
 
     private static void testeHistorico() {
@@ -137,10 +129,8 @@ public class TesteBiblioteca {
         Verificador.verificar(b.getHistorico().size() == 1, "o histórico guarda o empréstimo devolvido");
     }
 
-    // ---------------- Arquivos ----------------
-
     private static void testePrimeiraVezVazia() throws IOException {
-        Path pasta = Files.createTempDirectory("biblioteca");   // uma pasta nova, vazia
+        Path pasta = Files.createTempDirectory("biblioteca");
         Biblioteca lida = new ArquivoCsv(pasta).carregar("Teste");
         Verificador.verificar(lida.getAcervo().isEmpty(), "primeira vez, sem arquivos: começa vazia");
     }
@@ -152,8 +142,8 @@ public class TesteBiblioteca {
         Path pasta = Files.createTempDirectory("biblioteca");
         ArquivoCsv arquivo = new ArquivoCsv(pasta);
         arquivo.salvar(b);
-        // TODO 12: ler de volta (arquivo.carregar("Teste")) e verificar duas coisas:
-        //          o relatório da lida é igual ao de b (equals): "ler de volta mantém o relatório";
-        //          o Dom Casmurro da lida NÃO está disponível: "o item continua emprestado depois de ler".
+        Biblioteca lida = arquivo.carregar("Teste");
+        Verificador.verificar(lida.relatorio().equals(b.relatorio()), "ler de volta mantém o relatório");
+        Verificador.verificar(!lida.buscarPorTitulo("Dom Casmurro").isDisponivel(), "o item continua emprestado depois de ler");
     }
 }

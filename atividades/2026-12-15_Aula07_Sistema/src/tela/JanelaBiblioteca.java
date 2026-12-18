@@ -18,6 +18,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
+import modelo.Dvd;
 import modelo.Emprestimo;
 import modelo.ItemBiblioteca;
 import modelo.Leitor;
@@ -36,10 +37,12 @@ public class JanelaBiblioteca extends JFrame {
     private Biblioteca biblioteca;
 
     // ----- Aba Acervo
-    private JComboBox<String> comboTipo = new JComboBox<>(new String[] {"Livro", "Revista"});
+    private JComboBox<String> comboTipo = new JComboBox<>(new String[] {"Livro", "Revista", "DVD"});
     private JTextField campoTitulo = new JTextField(16);
     private JTextField campoAutor = new JTextField(12);
     private JTextField campoNumero = new JTextField(5);
+    private JLabel rotuloAutor = new JLabel("Autor:");
+    private JLabel rotuloNumero = new JLabel("Ano (opcional):");
     private JTextField campoBusca = new JTextField(14);
     private DefaultListModel<ItemBiblioteca> modeloAcervo = new DefaultListModel<>();
     private JList<ItemBiblioteca> listaAcervo = new JList<>(modeloAcervo);
@@ -89,9 +92,9 @@ public class JanelaBiblioteca extends JFrame {
         cadastro.add(comboTipo);
         cadastro.add(new JLabel("Título:"));
         cadastro.add(campoTitulo);
-        cadastro.add(new JLabel("Autor:"));
+        cadastro.add(rotuloAutor);
         cadastro.add(campoAutor);
-        cadastro.add(new JLabel("Ano/Edição:"));
+        cadastro.add(rotuloNumero);
         cadastro.add(campoNumero);
         JButton botaoAdicionar = new JButton("Adicionar");
         cadastro.add(botaoAdicionar);
@@ -119,8 +122,20 @@ public class JanelaBiblioteca extends JFrame {
         botaoBuscar.addActionListener(e -> buscar());
         botaoTodos.addActionListener(e -> atualizarTudo());
         botaoRemover.addActionListener(e -> removerItem());
-        comboTipo.addActionListener(e -> campoAutor.setEnabled(comboTipo.getSelectedIndex() == 0));
+        comboTipo.addActionListener(e -> configurarCamposCadastro(cadastro));
+        configurarCamposCadastro(cadastro);
         return aba;
+    }
+
+    private void configurarCamposCadastro(JPanel cadastro) {
+        int tipo = comboTipo.getSelectedIndex();
+        boolean livro = tipo == 0;
+        boolean revista = tipo == 1;
+        rotuloAutor.setVisible(livro);
+        campoAutor.setVisible(livro);
+        rotuloNumero.setText(livro ? "Ano (opcional):" : revista ? "Edição:" : "Duração (min):");
+        cadastro.revalidate();
+        cadastro.repaint();
     }
 
     private JPanel criarAbaLeitores() {
@@ -187,14 +202,16 @@ public class JanelaBiblioteca extends JFrame {
             if (comboTipo.getSelectedIndex() == 0) {
                 int ano = numero.isEmpty() ? 0 : Integer.parseInt(numero);
                 novo = new Livro(titulo, campoAutor.getText(), ano);
-            } else {
+            } else if (comboTipo.getSelectedIndex() == 1) {
                 novo = new Revista(titulo, Integer.parseInt(numero));
+            } else {
+                novo = new Dvd(titulo, Integer.parseInt(numero));
             }
             biblioteca.adicionarItem(novo);
             limpar(campoTitulo, campoAutor, campoNumero);
             atualizarTudo();
         } catch (NumberFormatException e) {
-            avisar("Ano/Edição precisa ser um número inteiro.");
+            avisar("Ano, edição ou duração precisa ser um número inteiro.");
         } catch (IllegalArgumentException | RegraException e) {
             avisar(e.getMessage());
         }
@@ -237,6 +254,12 @@ public class JanelaBiblioteca extends JFrame {
         ItemBiblioteca item = (ItemBiblioteca) comboItem.getSelectedItem();
         // TODO 1: num try, pedir à biblioteca para emprestar o item ao leitor e chamar atualizarTudo().
         //         No catch (RegraException e), avisar(e.getMessage()).
+        try {
+        biblioteca.emprestar(leitor, item);
+        atualizarTudo();
+        } catch (RegraException e) {
+        avisar(e.getMessage());
+        }
     }
 
     private void devolver() {
@@ -247,6 +270,12 @@ public class JanelaBiblioteca extends JFrame {
             return;
         }
         // TODO 2: igual ao emprestar(), mas chamando biblioteca.devolver(leitor, item).
+        try {
+        biblioteca.devolver(leitor, item);
+        atualizarTudo();
+        } catch (RegraException e) {
+        avisar(e.getMessage());
+        }
     }
 
     // =====================================================================
@@ -270,6 +299,11 @@ public class JanelaBiblioteca extends JFrame {
         // TODO 3: a caixa de itens só oferece o que está livre: limpar o modeloComboItem
         //         (removeAllElements) e colocar nele os itensDisponiveis() da biblioteca.
         //         Depois, preencher o modeloHistorico com o getHistorico().
+        modeloComboItem.removeAllElements();
+        for (ItemBiblioteca item : biblioteca.itensDisponiveis()) {
+        modeloComboItem.addElement(item);
+        }
+        preencher(modeloHistorico, biblioteca.getHistorico());
 
         mostrarItensDoLeitor();
         rotuloResumo.setText(biblioteca.relatorio().replace("\n", "  —  "));
@@ -279,6 +313,13 @@ public class JanelaBiblioteca extends JFrame {
         modeloDoLeitor.clear();
         // TODO 4: pegar o leitor escolhido no comboLeitor (com o cast, como no emprestar).
         //         Se não for null, colocar no modeloDoLeitor cada item de leitor.getItens().
+        Leitor leitor = (Leitor) comboLeitor.getSelectedItem();
+
+    if (leitor != null) {
+        for (ItemBiblioteca item : leitor.getItens()) {
+            modeloDoLeitor.addElement(item);
+        }
+    }
     }
 
     private <T> void preencher(DefaultListModel<T> modelo, ArrayList<T> dados) {

@@ -1,116 +1,62 @@
-# Prática: arquivos e o mapa do projeto (biblioteca, parte 5)
+# Prática: da UML ao Java (biblioteca)
 
-POO I • 3º INF • 01/12/2026 • aulas 1 a 4 • Apostila: cap. 11, 12 e 14
+POO I • 3º INF • 27/10/2026 • aulas 3 e 4
 
-Continuação de 17/11. Até agora, tudo sumia quando o programa fechava. Hoje a biblioteca **ganha memória**: uma camada nova, `dados`, grava tudo em arquivos **CSV** e lê de volta. Antes disso, o acervo ganha três métodos que a janela vai usar na semana que vem: **remover**, **buscar por trecho** e o **histórico**.
-
-| Pacote | Classes | O que você faz |
-|---|---|---|
-| `modelo` | `ItemBiblioteca`, `Livro`, `Revista`, `Leitor`, `Emprestimo` | nada: já vêm prontas |
-| `regras` | `Biblioteca`, `RegraException` | TODO 1 a 4 |
-| `dados` | **`ArquivoCsv`** (nova) | TODO 5 a 10 |
-| `tela` | `MenuBiblioteca` | nada: o menu de 17/11, pronto |
-| `testes` | `Verificador`, `TesteBiblioteca` | TODO 11 e 12 |
-| (padrão) | `Aplicacao` | nada: é o teste, não altere |
-
-> **Não precisa copiar nada da prática anterior.** O que vocês fizeram em 17/11 já vem corrigido.
+Projeto do NetBeans pronto para abrir. A ficha impressa traz o diagrama e as regras.
 
 ## Como abrir
 
 1. Copie esta pasta para o computador do laboratório.
-2. No NetBeans: **File > Open Project** e selecione a pasta `2026-12-01_Aula05_Arquivos` (ícone de xícara).
-3. Em Source Packages aparecem seis pacotes: `<default package>`, `dados`, `modelo`, `regras`, `tela` e `testes`.
-4. **Rode antes de mexer:** botão direito em `Aplicacao.java` > **Run File** (Shift+F6). Repare: a busca não acha nada, o item emprestado é removido (`ERRO:`) e os arquivos saem vazios.
-5. Complete os `TODO` **na ordem dos números**. Confira com os comentários `// Esperado:` do `main`.
+2. No NetBeans: **File > Open Project** (em português: **Arquivo > Abrir Projeto**).
+3. Selecione a pasta `2026-10-27_Aula01_Biblioteca`. O ícone de xícara confirma que o NetBeans reconheceu o projeto.
+4. Abra esta pasta, e não a pasta do repositório inteiro. A prática é um projeto separado.
+5. Em Source Packages, complete os `TODO` de `ItemBiblioteca.java` e `Livro.java`.
+6. Não altere o `main` de `Aplicacao.java`.
+7. Clique com o botão direito em `Aplicacao.java` e escolha **Run File** (Shift+F6). O botão de executar o projeto também usa essa classe.
+8. Confira se a saída coincide com os comentários do `main`.
 
-## O mapa do projeto
+O projeto usa o pacote padrão e o código-fonte na versão 21. `Livro` herda de `ItemBiblioteca`. O construtor do livro já chama `super(titulo)`.
 
-```mermaid
-flowchart TB
-    T["🖥️ tela<br/>MenuBiblioteca"] --> R["⚖️ regras<br/>Biblioteca"]
-    X["🧪 testes<br/>TesteBiblioteca"] --> R
-    D["💾 dados (novo)<br/>ArquivoCsv"] --> R
-    R --> M["📦 modelo<br/>Leitor, Livro, Revista, Emprestimo"]
-    D --> M
+## Se o NetBeans não iniciar
+
+No PowerShell, `java -version` pode mostrar o Java 17. Esse é o Java que o Windows encontra primeiro. O Apache NetBeans desta instalação só inicia com Java 21 ou mais novo. Se o `netbeans.exe` for chamado nesse Java 17, a janela não abre e aparece a mensagem pedindo Java 21.
+
+O atalho do NetBeans já usa o JDK que vem com o programa, em `C:\Program Files\Apache NetBeans\jdk`. Para abrir pelo terminal nesta máquina:
+
+```powershell
+& "C:\Program Files\Apache NetBeans\bin\netbeans.exe" --jdkhome "C:\Program Files\Apache NetBeans\jdk"
 ```
 
-**As setas só apontam para dentro.** A tela, os testes e os dados conhecem a `Biblioteca`; a `Biblioteca` conhece o modelo. O contrário não pode:
+Dentro do IDE, o projeto também precisa de uma plataforma JDK 21 ou mais nova, porque `nbproject/project.properties` fixa `javac.source=21` e `javac.target=21`. Com essa plataforma, **File > Open Project** na pasta desta atividade segue valendo.
 
-| Pode | Não pode |
-|---|---|
-| a tela chamar `biblioteca.emprestar(...)` | a `Biblioteca` escrever na tela (`println`) |
-| os dados lerem `b.getAcervo()` | a `Biblioteca` abrir arquivo |
-| a `Biblioteca` chamar `leitor.receber(item)` | o modelo conhecer a `Biblioteca` |
-
-É por isso que dá para trocar a tela (semana que vem vira janela) ou o arquivo sem mexer nas regras: **acoplamento baixo**.
-
-## Diagrama de classes (o que é novo)
+O plano B do final deste arquivo chama o `javac` do terminal. Com o Java 17 esse comando ainda compila o exercício: o código não usa recurso exclusivo do Java 21.
 
 ```mermaid
 classDiagram
-direction LR
-namespace regras {
-    class Biblioteca {
-        +removerItem(ItemBiblioteca item) void
-        +buscarPorTrecho(String trecho) ArrayList~ItemBiblioteca~
-        +getHistorico() ArrayList~Emprestimo~
-        +adicionarLeitor(Leitor leitor) void
-    }
+class ItemBiblioteca {
+    -String titulo
+    -boolean disponivel
+    +ItemBiblioteca(String titulo)
+    +getTitulo() String
+    +isDisponivel() boolean
+    +emprestar() boolean
+    +devolver() void
+    +descricao() String
 }
-namespace dados {
-    class ArquivoCsv {
-        -Path pasta
-        +ArquivoCsv(Path pasta)
-        +salvar(Biblioteca b) void
-        +carregar(String nome) Biblioteca
-        -ler(String arquivo) ArrayList~String~
-    }
+class Livro {
+    -String autor
+    +Livro(String titulo, String autor)
+    +getAutor() String
+    +descricao() String
 }
-ArquivoCsv ..> Biblioteca : usa
-ArquivoCsv ..> Livro : cria
-ArquivoCsv ..> Leitor : cria
-```
-
-## Os arquivos
-
-O `ArquivoCsv` grava três arquivos na pasta `dados_biblioteca`, dentro da pasta do projeto. Abra no Bloco de Notas para ver:
-
-```
-acervo.csv        LIVRO;Dom Casmurro;Machado de Assis;1899
-                  REVISTA;Revista do Campus;12
-leitores.csv      1;Ana
-emprestimos.csv   1;Dom Casmurro;2026-12-01      (só os em aberto)
+ItemBiblioteca <|-- Livro
 ```
 
 ## Regras que o código precisa cumprir
 
-**Biblioteca** (TODO 1 a 4)
-- `removerItem(item)`: item emprestado é recusado com `RegraException("Não dá para remover um item emprestado")`; senão, sai do acervo.
-- `buscarPorTrecho("CAS")` acha `Dom Casmurro` e `Vidas Secas`: compare os dois textos em minúsculas (`toLowerCase` e `contains`).
-- `getHistorico()` devolve **uma cópia** da lista de empréstimos (como o `getAcervo` faz), com os em aberto e os devolvidos.
-
-**ArquivoCsv.salvar** (TODO 5 a 7)
-- Cada item vira uma linha. Use `instanceof` para saber se é `Livro` ou `Revista` e o cast `(Livro) item` para chegar ao `getAutor()`.
-- Leitor: `matricula;nome`. Empréstimo **em aberto**: `matricula;titulo;data`.
-
-**ArquivoCsv.carregar** (TODO 8 a 10): **nesta ordem**
-1. Acervo: `p[0]` diz o tipo; números chegam como texto (`Integer.parseInt`).
-2. Leitores: `new Leitor(matricula, nome)`, para voltar com a **mesma** matrícula, e `b.adicionarLeitor(...)`.
-3. Empréstimos: ache o leitor e o item e peça `b.emprestar(leitor, item, LocalDate.parse(p[2]))`. **Nada de `new Emprestimo` aqui:** só a Biblioteca cria empréstimo, e assim as regras valem também na leitura.
-
-**TesteBiblioteca** (TODO 11 e 12)
-- Escreva os dois testes que faltam, no mesmo formato dos outros. A última linha deve ser `19 passaram, 0 falharam.`
-- Os testes de arquivo usam `Files.createTempDirectory`: uma pasta nova e vazia, que não mexe nos seus arquivos.
-
-## IOException
-
-Mexer em disco pode dar errado por motivos fora do programa (pasta sem permissão, disco cheio). Por isso `Files.write` e `Files.readAllLines` lançam `IOException`, e o Java **obriga** a tratar com `try/catch` ou a avisar com `throws IOException` na assinatura, como fazem `salvar` e `carregar`. A nossa `RegraException` é diferente: estende `RuntimeException`, e o Java não obriga.
-
-## Desafio extra (para quem terminar)
-
-1. **O histórico some.** A `Aplicacao` mostra `Histórico depois de ler: 2`: o empréstimo devolvido não foi gravado. Grave todos os empréstimos com a situação (`matricula;titulo;data;ativo`) e, na leitura, encerre os devolvidos. Cuidado: um item devolvido pode ter sido emprestado de novo.
-2. **Título com `;`.** O que acontece se alguém cadastrar o livro `Café; com leite`? Faça a `Biblioteca` recusar títulos com `;` e escreva um teste para isso.
-3. **Arquivo estragado.** Escreva à mão uma linha `LIVRO;Sem ano` no `acervo.csv` e rode. Faça o `carregar` pular só a linha ruim e continuar.
+- Título e autor nulos ou em branco geram `IllegalArgumentException`.
+- O item nasce disponível. `emprestar` retorna `false` se já estiver emprestado; senão, marca como indisponível e retorna `true`. `devolver` torna o item disponível de novo.
+- `descricao` da superclasse devolve `Item: ` e o título. `Livro` sobrescreve e devolve `Livro: `, o título, ` | Autor: ` e o autor. Use `@Override`.
 
 ## Plano B, sem o NetBeans
 
@@ -118,9 +64,10 @@ No terminal, dentro desta pasta:
 
 ```powershell
 New-Item -ItemType Directory -Force -Path build\classes | Out-Null
-javac -encoding UTF-8 -d build\classes -sourcepath src src\Aplicacao.java src\tela\MenuBiblioteca.java src\testes\TesteBiblioteca.java
+javac -encoding UTF-8 -d build\classes src\ItemBiblioteca.java src\Livro.java src\Aplicacao.java
 java -cp build\classes Aplicacao
-java -cp build\classes testes.TesteBiblioteca
 ```
 
-O molde compila e roda antes dos `TODO`; a saída só fica certa depois que você implementar.
+O molde compila antes dos `TODO`. A saída só fica correta depois que você implementar o comportamento.
+
+Esta pasta não entra nos exemplos de `base_conhecimento`. Não misture estes arquivos com outra pasta de código da aula.

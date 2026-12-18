@@ -114,15 +114,17 @@ public class JanelaBiblioteca extends JFrame {
         JPanel cadastro = new JPanel(new FlowLayout(FlowLayout.LEFT));
         cadastro.setBorder(BorderFactory.createTitledBorder("Novo leitor"));
         JButton botaoCadastrar = new JButton("Cadastrar");
-        // TODO 1: colocar no painel "cadastro", nesta ordem: um JLabel "Nome:",
-        //         o campoNomeLeitor e o botaoCadastrar (é um FlowLayout: um ao lado do outro).
+        cadastro.add(new JLabel("Nome:"));
+        cadastro.add(campoNomeLeitor);
+        cadastro.add(botaoCadastrar);
+        
+
 
         JPanel aba = new JPanel(new BorderLayout());
         aba.add(cadastro, BorderLayout.NORTH);
         aba.add(new JScrollPane(listaLeitores), BorderLayout.CENTER);
 
-        // TODO 2: ligar o botaoCadastrar ao método cadastrarLeitor(),
-        //         do mesmo jeito que os botões da aba Acervo.
+        botaoCadastrar.addActionListener(e -> cadastrarLeitor());
         return aba;
     }
 
@@ -135,12 +137,16 @@ public class JanelaBiblioteca extends JFrame {
             String titulo = campoTitulo.getText();
             String numero = campoNumero.getText().trim();
             ItemBiblioteca novo;
-            // TODO 4: se o comboTipo está em "Livro" (índice 0), novo é um Livro com o título,
-            //         o autor (campoAutor) e o ano (vazio vale 0). Senão, novo é uma Revista
-            //         com o título e a edição. O número chega como texto: Integer.parseInt.
-            novo = null;
-            // TODO 5: pedir à biblioteca para adicionar o novo item, limpar os três campos
-            //         (limpar(campoTitulo, campoAutor, campoNumero)) e chamar atualizarTudo().
+            if(comboTipo.getSelectedIndex() ==  0) {
+                int ano = numero.isEmpty () ? 0 : Integer.parseInt (numero);
+                novo = new Livro(titulo, campoAutor.getText(), ano);
+                
+            } else {
+                novo = new Revista(titulo, Integer.parseInt(numero));     
+            }
+            biblioteca.adicionarItem(novo);
+            limpar(campoTitulo, campoAutor, campoNumero);
+            atualizarTudo();
         } catch (NumberFormatException e) {
             avisar("Ano/Edição precisa ser um número inteiro.");
         } catch (IllegalArgumentException | RegraException e) {
@@ -149,8 +155,10 @@ public class JanelaBiblioteca extends JFrame {
     }
 
     private void buscar() {
-        // TODO 6: limpar o modeloAcervo e colocar nele (addElement) só os itens que a
-        //         biblioteca acha com buscarPorTrecho(texto do campoBusca).
+        modeloAcervo.clear();
+        for (ItemBiblioteca item : biblioteca.buscarPorTrecho(campoBusca.getText())){
+            modeloAcervo.addElement(item);
+        }
     }
 
     private void removerItem() {
@@ -159,14 +167,23 @@ public class JanelaBiblioteca extends JFrame {
             avisar("Selecione um item na lista.");
             return;
         }
-        // TODO 7: num try, pedir à biblioteca para remover o item e chamar atualizarTudo().
-        //         No catch (RegraException e), avisar(e.getMessage()).
+        try {
+            biblioteca.removerItem(item);
+        } catch (RegraException e) {
+            avisar(e.getMessage());
+            
+        }
     }
 
     private void cadastrarLeitor() {
-        // TODO 8: num try, cadastrar o leitor com o texto do campoNomeLeitor, limpar o campo,
-        //         chamar atualizarTudo() e avisar("Cadastrado: " + o leitor novo).
-        //         No catch (IllegalArgumentException e), avisar(e.getMessage()).
+        try {
+            Leitor novo = biblioteca.cadastrarLeitor(campoNomeLeitor.getText());
+            limpar(campoNomeLeitor);
+            atualizarTudo();
+            avisar("cadastrado: " + novo);
+        } catch (IllegalArgumentException e) {
+            avisar(e.getMessage());
+        }
     }
 
     // =====================================================================
@@ -175,9 +192,9 @@ public class JanelaBiblioteca extends JFrame {
 
     /** Recarrega tudo que a tela mostra a partir da Biblioteca. */
     public void atualizarTudo() {
-        // TODO 3: preencher o modeloAcervo com biblioteca.getAcervo() e o modeloLeitores com
-        //         biblioteca.getLeitores() (use o preencher). No rotuloResumo, mostrar o
-        //         relatorio() com a quebra de linha trocada por "  —  " (replace).
+       preencher(modeloAcervo, biblioteca.getAcervo());
+       preencher(modeloLeitores,biblioteca.getLeitores());
+       rotuloResumo.setText(biblioteca.relatorio().replace("\n", " - " ));
     }
 
     private <T> void preencher(DefaultListModel<T> modelo, ArrayList<T> dados) {

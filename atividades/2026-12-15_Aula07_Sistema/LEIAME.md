@@ -79,6 +79,61 @@ Pelo **formulário do Moodle** (link do Google Drive ou do GitHub), no prazo que
    | **DVD** | nova subclasse `Dvd` (título, duração); entra no acervo, no empréstimo e no CSV |
 
    Outras do cap. 18 (prazo e atraso, reserva, os 3 mais emprestados) valem se combinadas antes com o professor.
+
+### !!!UML do DVD!!!
+#### !!!Essa é o Mermaid da nova feature!!!
+
+O DVD é um `ItemBiblioteca`, como `Livro` e `Revista`. Assim, a `Biblioteca` pode guardá-lo e emprestá-lo pelas mesmas operações; a tela permite cadastrá-lo e `ArquivoCsv` persiste seus dados.
+
+```mermaid
+classDiagram
+direction LR
+
+class ItemBiblioteca {
+    -String titulo
+    -boolean disponivel
+    +ItemBiblioteca(String titulo)
+    +getTitulo() String
+    +isDisponivel() boolean
+    +emprestar() boolean
+    +devolver() void
+    +descricao() String
+}
+class Livro {
+    -String autor
+    -int ano
+}
+class Revista {
+    -int edicao
+}
+class Dvd {
+    -int duracaoMinutos
+    +Dvd(String titulo, int duracaoMinutos)
+    +getDuracaoMinutos() int
+    +descricao() String
+}
+ItemBiblioteca <|-- Livro
+ItemBiblioteca <|-- Revista
+ItemBiblioteca <|-- Dvd
+
+class Biblioteca {
+    -ArrayList~ItemBiblioteca~ acervo
+    +adicionarItem(ItemBiblioteca item) void
+    +itensDisponiveis() ArrayList~ItemBiblioteca~
+    +emprestar(Leitor leitor, ItemBiblioteca item) Emprestimo
+}
+Biblioteca --> "0..*" ItemBiblioteca : acervo
+
+class JanelaBiblioteca
+JanelaBiblioteca ..> Dvd : cria ao cadastrar
+JanelaBiblioteca ..> Biblioteca : adiciona ao acervo
+
+class ArquivoCsv
+ArquivoCsv ..> Dvd : lê e grava DVD no CSV
+```
+
+O campo `duracaoMinutos` deve ser positivo. Para persistir o DVD, o CSV do acervo precisa distinguir seu tipo, por exemplo: `DVD;título;duraçãoMinutos`.
+
 3. **Um teste novo** no `TesteBiblioteca` para a regra da sua melhoria: o caminho certo e o que deve ser recusado.
 4. **O diagrama atualizado** com a sua melhoria (foto do papel ou Mermaid no `LEIAME`).
 
